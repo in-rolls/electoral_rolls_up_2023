@@ -56,6 +56,8 @@ See [CITATION.cff](CITATION.cff). Please cite the Dataverse DOI for the data.
 
 Code is MIT. The rolls are published by the Chief Electoral Officer, Uttar Pradesh; the Dataverse copy is restricted to research use.
 
+<!-- adjacent:start -->
+
 ## 🔗 Adjacent Repositories
 
 - [in-rolls/electoral_rolls](https://github.com/in-rolls/electoral_rolls) — PDFs of Indian Electoral Rolls
@@ -65,3 +67,5 @@ Code is MIT. The rolls are published by the Chief Electoral Officer, Uttar Prade
 - [in-rolls/electoral_rolls_elector_count](https://github.com/in-rolls/electoral_rolls_elector_count) — Estimate the total number of electors in a state by counting the number of pages in all the electoral rolls
 
 ✨ _Powered by [Adjacent](https://github.com/gojiplus/adjacent)_ 🚀
+
+<!-- adjacent:end -->
