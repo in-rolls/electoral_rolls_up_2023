@@ -8,6 +8,8 @@ from anticaptchaofficial.imagecaptcha import imagecaptcha
 from bs4 import BeautifulSoup
 from twocaptcha import TwoCaptcha
 
+from roll_files import InvalidPDF, check_existing, save_pdf
+
 TOKEN_2CAPTCHA = "<PUT TOKEN HERE>"
 TOKEN_ANTI_CAPTCHA = "<PUT TOKEN HERE>"
 
@@ -51,10 +53,11 @@ def download_file_by_2captcha(url, fn):
                 print("Wrong captcha", captcha)
                 solver.report(captcha["captchaId"], False)
             else:
-                with open(fn, "wb") as f:
-                    f.write(r.content)
+                save_pdf(fn, r.status_code, r.content)
                 solver.report(captcha["captchaId"], True)
                 break
+        except InvalidPDF:
+            raise
         except Exception as e:
             print(e)
         retry += 1
@@ -104,9 +107,10 @@ def download_file_by_anticaptcha(url, fn):
                 print("Wrong captcha", captcha)
                 solver.report_incorrect_image_captcha()
             else:
-                with open(fn, "wb") as f:
-                    f.write(r.content)
+                save_pdf(fn, r.status_code, r.content)
                 break
+        except InvalidPDF:
+            raise
         except Exception as e:
             print(e)
         retry += 1
@@ -117,7 +121,7 @@ def download(r):
     fn = os.path.join(
         OUTPUT_DIR, "%s_%d_%d.pdf" % (r["District"], r["AC_Number"], r["Part_Number"])
     )
-    if not os.path.exists(fn):
+    if not check_existing(fn):
         print(url, fn)
         download_file_by_anticaptcha(url, fn)
 

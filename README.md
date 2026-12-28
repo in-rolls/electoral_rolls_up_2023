@@ -3,23 +3,23 @@
 [![Data: Dataverse](https://img.shields.io/badge/data-10.7910%2FDVN%2FOG47IV-blue)](https://doi.org/10.7910/DVN/OG47IV)
 [![License: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Every electoral-roll PDF the Chief Electoral Officer, Uttar Pradesh listed at [ceouttarpradesh.nic.in/rollpdf/rollpdf.aspx](https://ceouttarpradesh.nic.in/rollpdf/rollpdf.aspx) in February 2023: 161,203 parts (one PDF per polling-station part) across 403 assembly constituencies and 75 districts. This repository holds the scraper and the index of every part it found. The PDFs themselves are in the [Indian Electoral Roll PDF Corpus](https://github.com/in-rolls/electoral_rolls) on Harvard Dataverse at [doi:10.7910/DVN/OG47IV](https://doi.org/10.7910/DVN/OG47IV); because the rolls carry personal information, access is restricted to research use.
+The February 2023 index contains 161,203 polling-station parts across 403 assembly constituencies and 75 districts. Each row gives the link recorded for a part on the [Uttar Pradesh Chief Electoral Officer's portal](https://ceouttarpradesh.nic.in/rollpdf/rollpdf.aspx). The index counts links. It cannot establish whether the portal listed more parts or whether every PDF was saved. The PDFs themselves are in the [Indian Electoral Roll PDF Corpus](https://github.com/in-rolls/electoral_rolls) on Harvard Dataverse at [doi:10.7910/DVN/OG47IV](https://doi.org/10.7910/DVN/OG47IV); because the rolls carry personal information, access is restricted to research use.
 
 ### Data
 
 | File | Where | What |
 |---|---|---|
 | `data/up-2023-electoral-rolls.csv` | this repository | 161,203 rows, one per part: district, constituency, part number, polling station, and the portal link to its PDF |
-| `up-electral-roll-001.7z` ... `up-electral-roll-323.7z` | Dataverse, restricted | the PDFs, 323 archives totaling 627 GiB, uploaded March 2024 |
+| `up-electral-roll-001.7z` ... `up-electral-roll-323.7z` | Dataverse, restricted | the collection notes report 323 archives totaling 627 GiB, uploaded March 2024 |
 
-The archive names carry a typo (`electral`) from upload; they are kept as published so existing references still resolve. The archives differ in size (the last is 9 MB), so each appears to be a standalone 7z archive, not one volume of a split archive; extract each with `7z x up-electral-roll-NNN.7z`. Inside, PDFs are named `<District>_<AC_Number>_<Part_Number>.pdf` (set in `02-download_pdf.py`), which joins back to the CSV on those three columns.
+The archive names carry a typo (`electral`) from upload; they are kept as published so existing references still resolve. File sizes alone cannot tell you whether each archive can be extracted independently. The collection script names the files `<District>_<AC_Number>_<Part_Number>.pdf`. Use the district on each row when matching files to the CSV.
 
 **Columns** of `data/up-2023-electoral-rolls.csv`:
 
 | Column | Notes |
 |---|---|
 | `District` | District name as in the portal's dropdown, e.g. `Agra`. 75 values. |
-| `AC_Name` | Assembly constituency name as in the dropdown, e.g. `Agra Cantt.`. 19% of values carry a trailing space; strip before matching. |
+| `AC_Name` | Assembly constituency name as in the dropdown, e.g. `Agra Cantt.`. 31,080 rows (19.28%) have a trailing space. Strip it before matching. |
 | `AC_Number` | Assembly constituency number, 1--403. |
 | `Part_Number` | Part (polling-station roll) number within the constituency, 1--1,121. `(AC_Number, Part_Number)` is unique. |
 | `Polling_Station_Name` | Polling station name in Hindi, e.g. `कलैक्ट्रेट कचहरी नई इमारत क.नं. 1`. |
@@ -32,17 +32,20 @@ Four constituencies have parts listed under two districts (AC 30: Moradabad/Samb
 The scrape ran in two steps, in February--March 2023:
 
 1. [`01-up-scrape-pdf-links.ipynb`](01-up-scrape-pdf-links.ipynb) walks the portal's ASP.NET form: for each district it posts back to list the constituencies, for each constituency it posts `Show`, then pages through the results grid (`Page$N` postbacks), recording one row per part. Duplicate rows are dropped and the result written to `data/up-2023-electoral-rolls.csv`.
-2. [`02-download_pdf.py`](02-download_pdf.py) opens each part's CAPTCHA page, fetches the CAPTCHA image, solves it through a paid solving service (anti-captcha by default; a 2captcha path is also present), posts the answer, and saves the PDF. It retries up to five times per part and skips parts already on disk, so it can be re-run after a crash.
+2. [`02-download_pdf.py`](02-download_pdf.py) requested the files and skipped existing paths. The original check could accept an HTML error page or skip an incomplete file after a restart. The number of affected files, if any, is unknown. The script now requires a 200 response and a readable PDF page tree with at least one page. It writes a temporary file before replacing the destination. An unreadable existing file stops processing and stays in place.
 
-The scripts are kept as a record of how the data were produced. The portal has changed since, so they are not expected to run unmodified.
+The collection scripts document the 2023 portal, which has since changed.
 
-### Usage
+### Check an extracted copy
+
+Run the following locally on the directory containing the extracted PDFs. No portal connection or access credentials are needed for the check.
 
 ```bash
-pip install -r requirements.txt
-# put your CAPTCHA-service key in TOKEN_ANTI_CAPTCHA in 02-download_pdf.py
-python 02-download_pdf.py
+python -m pip install pypdf
+python roll_files.py /path/to/extracted
 ```
+
+The check compares file names across subdirectories with the index and counts missing names, unexpected names, duplicate copies and unreadable files. It fails if any count is positive. A readable PDF under the expected name could still contain the wrong part. The check neither extracts voter records nor verifies the contents of individual pages.
 
 ### Getting the PDFs
 
